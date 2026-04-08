@@ -57,12 +57,15 @@ class VolumeForecastYear:
 
 def forecast_volume_y1_y3(
     per_deal_arr: float,
+    payment_mix: dict | None = None,
 ) -> dict[int, VolumeForecastYear]:
     """
     Returns {1: VolumeForecastYear, 2: ..., 3: ...}.
 
     Uses real monthly Vol/MRR and Card Vol/MRR ratios from historical cohorts.
-    Card % comes from data, Bank = 5% of total, ACH = remainder.
+    When *payment_mix* is provided ({year: {card_pct, bank_pct}}), the slider
+    values override the data-driven card/bank split for each year.
+    ACH is always the remainder.
     """
     per_deal_mrr = per_deal_arr / 12.0
 
@@ -79,10 +82,14 @@ def forecast_volume_y1_y3(
             year_total += MONTHLY_VOL_MRR.get(m, 0) * per_deal_mrr
             year_card += MONTHLY_CARD_MRR.get(m, 0) * per_deal_mrr
 
-        if year == 3:
-            year_card = year_total * YEAR3_CARD_PCT
+        if payment_mix and year in payment_mix:
+            year_card = year_total * payment_mix[year]["card_pct"]
+            year_bank = year_total * payment_mix[year]["bank_pct"]
+        else:
+            if year == 3:
+                year_card = year_total * YEAR3_CARD_PCT
+            year_bank = year_total * BANK_PCT
 
-        year_bank = year_total * BANK_PCT
         year_ach = year_total - year_card - year_bank
 
         forecast[year] = VolumeForecastYear(

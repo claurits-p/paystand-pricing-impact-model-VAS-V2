@@ -66,6 +66,7 @@ from ui.cohort_charts import (
     render_revenue_composition,
     render_insight_callouts,
     render_exit_arr,
+    render_multi_cohort_arr,
 )
 
 
@@ -121,6 +122,7 @@ def main():
                 upside_total_customers=cohort["upside_total_customers"],
                 vas_recommended_only=cohort["vas_recommended_only"],
                 vas_tam_scenario=cohort.get("vas_tam_scenario", "base"),
+                payment_mix=cohort.get("payment_mix"),
             )
 
         balanced = build_balanced_scenario(
@@ -234,6 +236,9 @@ def main():
 
     st.divider()
     render_exit_arr(standard, revenue_opt, margin_opt, ai=balanced)
+
+    st.divider()
+    render_multi_cohort_arr(standard, revenue_opt, margin_opt, ai=balanced)
 
     # ── SaaS Deficit & VAS Offset Analysis ────────────────────────
     st.divider()

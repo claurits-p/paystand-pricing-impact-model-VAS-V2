@@ -255,6 +255,7 @@ def run_cohort_comparison(
     upside_total_customers: int = cfg.UPSIDE_TOTAL_CUSTOMERS,
     vas_recommended_only: bool = False,
     vas_tam_scenario: str = "base",
+    payment_mix: dict | None = None,
 ) -> tuple[CohortScenario, CohortScenario, CohortScenario, str]:
     """
     Run Standard + two optimizer scenarios with full funnel model.
@@ -271,7 +272,7 @@ def run_cohort_comparison(
     deals_to_roi = std_funnel.deals_to_roi
 
     per_deal_arr = total_arr_won / std_deals if std_deals > 0 else 0.0
-    volumes = forecast_volume_y1_y3(per_deal_arr)
+    volumes = forecast_volume_y1_y3(per_deal_arr, payment_mix=payment_mix)
 
     # --- Standard scenario (always Strategy A) ---
     std_pricing = PricingScenario(

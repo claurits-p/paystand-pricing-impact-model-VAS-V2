@@ -96,6 +96,61 @@ def render_cohort_inputs() -> dict:
     if not include_upside:
         include_upside_std = False
 
+    st.subheader("Payment Mix")
+    st.markdown(
+        '<span style="font-size:0.875rem;">'
+        "Override the Card / Bank / ACH volume split for each year. "
+        "ACH is the remainder (100% − Card% − Bank%)."
+        '</span>',
+        unsafe_allow_html=True,
+    )
+    pm1, pm2, pm3 = st.columns(3)
+    with pm1:
+        st.markdown("**Year 1**")
+        pm_y1_card = st.slider(
+            "Card %", 0, 80, 40, step=1,
+            key="pm_y1_card", format="%d%%",
+        )
+        pm_y1_bank = st.slider(
+            "Bank %", 0, 20, 5, step=1,
+            key="pm_y1_bank", format="%d%%",
+        )
+        pm_y1_ach = 100 - pm_y1_card - pm_y1_bank
+        st.markdown(f'<span style="font-size:0.875rem;">ACH: **{pm_y1_ach}%**</span>',
+                    unsafe_allow_html=True)
+    with pm2:
+        st.markdown("**Year 2**")
+        pm_y2_card = st.slider(
+            "Card %", 0, 80, 38, step=1,
+            key="pm_y2_card", format="%d%%",
+        )
+        pm_y2_bank = st.slider(
+            "Bank %", 0, 20, 5, step=1,
+            key="pm_y2_bank", format="%d%%",
+        )
+        pm_y2_ach = 100 - pm_y2_card - pm_y2_bank
+        st.markdown(f'<span style="font-size:0.875rem;">ACH: **{pm_y2_ach}%**</span>',
+                    unsafe_allow_html=True)
+    with pm3:
+        st.markdown("**Year 3**")
+        pm_y3_card = st.slider(
+            "Card %", 0, 80, 30, step=1,
+            key="pm_y3_card", format="%d%%",
+        )
+        pm_y3_bank = st.slider(
+            "Bank %", 0, 20, 5, step=1,
+            key="pm_y3_bank", format="%d%%",
+        )
+        pm_y3_ach = 100 - pm_y3_card - pm_y3_bank
+        st.markdown(f'<span style="font-size:0.875rem;">ACH: **{pm_y3_ach}%**</span>',
+                    unsafe_allow_html=True)
+
+    payment_mix = {
+        1: {"card_pct": pm_y1_card / 100, "bank_pct": pm_y1_bank / 100},
+        2: {"card_pct": pm_y2_card / 100, "bank_pct": pm_y2_bank / 100},
+        3: {"card_pct": pm_y3_card / 100, "bank_pct": pm_y3_bank / 100},
+    }
+
     st.subheader("Teampay Assumptions")
     include_teampay = st.toggle("Include Teampay", value=True,
         help="Toggle Teampay revenue on/off for all scenarios.")
@@ -148,6 +203,7 @@ def render_cohort_inputs() -> dict:
         "upside_total_customers": upside_total_customers,
         "vas_recommended_only": vas_recommended_only,
         "vas_tam_scenario": vas_tam_scenario,
+        "payment_mix": payment_mix,
     }
 
 
@@ -171,8 +227,8 @@ def render_standard_pricing() -> dict:
             ) / 100
             amex_rate = st.number_input(
                 "AMEX Rate %", min_value=2.50, max_value=4.0,
-                value=3.21, step=0.05, key="std_amex",
-                help="Q4 avg AMEX fee: 3.21%",
+                value=3.20, step=0.05, key="std_amex",
+                help="AMEX floor rate: 3.20%. Range 3.2–3.5% across models.",
             ) / 100
         with c3:
             st.markdown("**ACH:** 0.10% (10 bps)")

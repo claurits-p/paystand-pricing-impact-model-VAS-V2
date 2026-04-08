@@ -544,3 +544,136 @@ def render_exit_arr(
     )
     fig.update_yaxes(gridcolor="rgba(0,0,0,0.06)")
     st.plotly_chart(fig, use_container_width=True)
+
+
+def render_multi_cohort_arr(
+    std: CohortScenario,
+    ltv: CohortScenario,
+    top: CohortScenario,
+    ai: CohortScenario | None = None,
+) -> None:
+    """Stacked bar showing ARR accumulation across 4 quarterly cohorts over 12 calendar quarters."""
+    from models.volume_forecast import MONTHLY_VOL_MRR
+
+    st.subheader("Multi-Cohort ARR Accumulation (4 Quarterly Cohorts)", help=(
+        "Shows how Exit ARR builds over time when a full year of quarterly cohorts "
+        "is considered. Each quarter a new cohort enters and layers its ARR on top of "
+        "earlier cohorts. This addresses the SaaS:Fees ratio concern — a single Q4 cohort "
+        "has nearly 1:0 because processing hasn't ramped yet, but stacking all 4 cohorts "
+        "shows the true blended ratio.\n\n"
+        "Each bar = annualized run-rate at that calendar quarter. "
+        "Layers represent the 4 cohorts (Q1 through Q4 close). "
+        "SaaS:Fees ratio annotated below each bar reflects the combined portfolio."
+    ))
+
+    scenario_map = {
+        "Standard": std,
+        "Revenue Optimized": ltv,
+        "$ Margin Optimized": top,
+    }
+    if ai is not None:
+        scenario_map["Balanced"] = ai
+
+    selected = st.radio(
+        "Scenario", list(scenario_map.keys()),
+        horizontal=True, key="multi_cohort_scenario",
+    )
+    scenario = scenario_map[selected]
+    sc_color = {
+        "Standard": STD_COLOR, "Revenue Optimized": REV_COLOR,
+        "$ Margin Optimized": MAR_COLOR, "Balanced": BAL_COLOR,
+    }[selected]
+
+    def _quarterly_components(scenario, life_quarter):
+        """Revenue components for one quarter of a cohort's life, annualized (×4)."""
+        if life_quarter < 1 or life_quarter > 12:
+            return None
+        year = (life_quarter - 1) // 4 + 1
+        q_in_year = (life_quarter - 1) % 4
+
+        cy = scenario.cohort_yearly[year]
+        m_start = (year - 1) * 12 + 1
+        year_monthly = [MONTHLY_VOL_MRR.get(m, 0) for m in range(m_start, m_start + 12)]
+        year_total_ratio = sum(year_monthly)
+        q_months = year_monthly[q_in_year * 3: q_in_year * 3 + 3]
+        q_weight = sum(q_months) / year_total_ratio if year_total_ratio > 0 else 0.25
+
+        return {
+            "SaaS": cy.saas_revenue / 4 * 4,
+            "CC": cy.cc_revenue * q_weight * 4,
+            "ACH": cy.ach_revenue * q_weight * 4,
+            "Float": cy.float_income * q_weight * 4,
+            "Teampay": (cy.teampay_saas_revenue + cy.teampay_processing_revenue) / 4 * 4,
+            "VAS Fees": cy.upside_revenue / 4 * 4,
+        }
+
+    cohort_labels = ["Q1 Cohort", "Q2 Cohort", "Q3 Cohort", "Q4 Cohort"]
+    cohort_colors = ["#3498DB", "#2ECC71", "#E67E22", "#9B59B6"]
+    cal_labels = [f"CQ{q}" for q in range(1, 13)]
+
+    cohort_arrs = []
+    for start_q in range(1, 5):
+        arrs = []
+        for cq in range(1, 13):
+            life_q = cq - start_q + 1
+            comps = _quarterly_components(scenario, life_q)
+            if comps is None:
+                arrs.append({"total": 0, "saas": 0, "fees": 0})
+            else:
+                total = sum(comps.values())
+                arrs.append({
+                    "total": total,
+                    "saas": comps["SaaS"],
+                    "fees": comps["CC"] + comps["ACH"],
+                })
+        cohort_arrs.append(arrs)
+
+    fig = go.Figure()
+    for ci in range(4):
+        fig.add_trace(go.Bar(
+            x=cal_labels,
+            y=[cohort_arrs[ci][cq]["total"] for cq in range(12)],
+            name=cohort_labels[ci],
+            marker_color=cohort_colors[ci],
+            text=[
+                f"${cohort_arrs[ci][cq]['total']:,.0f}"
+                if cohort_arrs[ci][cq]["total"] > 50_000 else ""
+                for cq in range(12)
+            ],
+            textposition="inside",
+            textfont=dict(color="white", size=10),
+        ))
+
+    totals = []
+    for cq in range(12):
+        t = sum(cohort_arrs[ci][cq]["total"] for ci in range(4))
+        totals.append(t)
+
+    for cq in range(12):
+        if totals[cq] > 0:
+            combined_saas = sum(cohort_arrs[ci][cq]["saas"] for ci in range(4))
+            combined_fees = sum(cohort_arrs[ci][cq]["fees"] for ci in range(4))
+            ratio = combined_fees / combined_saas if combined_saas > 0 else 0
+            fig.add_annotation(
+                x=cal_labels[cq], y=totals[cq],
+                text=f"<b>${totals[cq]:,.0f}</b>",
+                showarrow=False, yshift=12,
+                font=dict(size=10, color=sc_color),
+            )
+            fig.add_annotation(
+                x=cal_labels[cq], y=0,
+                text=f"<b>1:{ratio:.1f}</b>",
+                showarrow=False, yshift=-16,
+                font=dict(size=11, color="#555"),
+            )
+
+    fig.update_layout(
+        barmode="stack",
+        yaxis=dict(tickformat="$,.0f", title="Annualized ARR ($)", gridcolor="rgba(0,0,0,0.06)"),
+        xaxis=dict(title="Calendar Quarter", tickfont=dict(size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(size=12)),
+        margin=dict(t=50, b=60),
+        height=520,
+        plot_bgcolor="white",
+    )
+    st.plotly_chart(fig, use_container_width=True)

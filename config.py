@@ -10,7 +10,7 @@ SAAS_ARR_MARGIN = 0.85             # 85% margin on ARR
 
 # ── CC Defaults ────────────────────────────────────────────────
 CC_STANDARD_BASE_RATE = 0.022      # 2.20% standard base CC rate
-CC_STANDARD_AMEX_RATE = 0.035      # 3.50% AMEX standard
+CC_STANDARD_AMEX_RATE = 0.032      # 3.20% AMEX floor (steady across all models)
 CC_FIXED_COMPONENT = 0.0053        # 0.53% fixed component (mid-tier cards, assessments, etc.)
 CC_BASE_VOLUME_SHARE = 0.75        # 75% of CC volume at base rate
 CC_AMEX_VOLUME_SHARE = 0.25        # 25% of CC volume at AMEX rate
@@ -43,7 +43,7 @@ LEVER_BOUNDS = {
     "saas_arr_discount_pct": {"min": 0.0, "max": 1.0,  "default": 0.30, "step": 0.05},
     "impl_fee_discount_pct":  {"min": 0.0, "max": 1.0,  "default": 0.0, "step": 0.10},
     "cc_base_rate":           {"min": 0.019, "max": 0.025, "default": 0.022, "step": 0.001},
-    "cc_amex_rate":           {"min": 0.030, "max": 0.036, "default": 0.035, "step": 0.005},
+    "cc_amex_rate":           {"min": 0.032, "max": 0.035, "default": 0.032, "step": 0.001},
     "ach_accel_pct":          {"min": 0.25, "max": 0.75, "default": 0.50, "step": 0.05},
     "ach_accel_bps":          {"min": 0.0010, "max": 0.0049, "default": 0.0035, "step": 0.0005},
     "ach_fixed_fee":          {"min": 2.00, "max": 5.00, "default": 2.50, "step": 0.25},
@@ -64,7 +64,7 @@ WIN_RATE_BASELINE = 0.59           # 59% at standard pricing
 STANDARD_PRICING = {
     "saas_arr_discount_pct": 0.30,
     "cc_base_rate": 0.022,
-    "cc_amex_rate": 0.035,
+    "cc_amex_rate": 0.032,
     "ach_accel_pct": 1.0,         # 100% accelerated (given away free today)
     "ach_accel_bps": 0.0010,      # 0.10% on accelerated
     "ach_fixed_fee": 2.50,        # $2.50 for non-accelerated
